@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>現在地共有アプリ</title>
+<style>
+  body { font-family: -apple-system, sans-serif; background:#111; color:#fff; text-align:center; padding:24px; margin:0; height: 100vh; display: flex; flex-direction: column; justify-content: center;}
+  h1 { font-size: 24px; font-weight: 600; margin-bottom: 10px; }
+  p { font-size: 14px; color: #aaa; margin-bottom: 30px; }
+  .btn { display:inline-block; background:#0a84ff; color:#fff; padding:18px 40px;
+         border-radius:999px; font-size:18px; margin-top:20px; cursor:pointer; border:none; font-weight: bold;}
+  .btn:active { background: #0066cc; }
+  #status { margin-top: 30px; font-size: 16px; font-weight: bold; height: 24px; }
+</style>
+</head>
+<body>
+  <h1>現在地を共有</h1>
+  <p>ボタンを押すと、今の場所がDiscordに送信されます。</p>
+  
+  <button id="shareBtn" class="btn">📍 現在地をDiscordに送る</button>
+  
+  <div id="status"></div>
+
+<script>
+// 👇 あなたのDiscordのWebhook URL
+const WEBHOOK_URL = "https://discord.com/api/webhooks/1574409320718930054/ATQNp-nl4tDdMMtm5B7xGIc-PDhHIIrzCR3QUdNle2Gi2w5MZK4S-TP3FLgA91i-eg5n";
+
+const btn = document.getElementById('shareBtn');
+const statusDiv = document.getElementById('status');
+
+btn.addEventListener('click', () => {
+  statusDiv.textContent = "位置情報を取得中...";
+  statusDiv.style.color = "#aaa";
+
+  if (!navigator.geolocation) {
+    statusDiv.textContent = "お使いのブラウザは位置情報に対応していません";
+    statusDiv.style.color = "#ff453a";
+    return;
+  }
+
+  navigator.geolocation.getCurrentPosition(
+    async (position) => {
+      const lat = position.coords.latitude;
+      const lng = position.coords.longitude;
+      const mapUrl = `https://www.google.com/maps?q=${lat},${lng}`;
+      const message = `📍 今ここにいます！\n${mapUrl}`;
+
+      statusDiv.textContent = "Discordに送信中...";
+
+      try {
+        const response = await fetch(WEBHOOK_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ content: message })
+        });
+
+        if (response.ok) {
+          statusDiv.textContent = "送信しました！✅";
+          statusDiv.style.color = "#23a559";
+        } else {
+          throw new Error();
+        }
+      } catch (error) {
+        statusDiv.textContent = "送信エラーが発生しました";
+        statusDiv.style.color = "#ff453a";
+      }
+    },
+    (error) => {
+      statusDiv.textContent = "位置情報の取得に失敗しました（許可が必要です）";
+      statusDiv.style.color = "#ff453a";
+    }
+  );
+});
+</script>
+</body>
+</html>
